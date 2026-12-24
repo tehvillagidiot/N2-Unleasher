@@ -209,9 +209,10 @@ def run_selftest():
 def launch_gui():
     import gi
 
+    gi.require_version("Gdk", "3.0")
     gi.require_version("Gtk", "3.0")
     gi.require_version("GdkPixbuf", "2.0")
-    from gi.repository import GdkPixbuf, GLib, Gtk, Pango
+    from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
     CSS = b"""
     .header-bar {
@@ -331,6 +332,7 @@ def launch_gui():
             self.set_default_size(980, 740)
             self.set_border_width(8)
             self.connect("delete-event", self.on_close)
+            self.connect("key-press-event", self._on_window_key_press)
 
             provider = Gtk.CssProvider()
             provider.load_from_data(CSS)
@@ -1122,6 +1124,9 @@ def launch_gui():
             )
             brow.pack_start(self.btn_gs_start, False, False, 0)
             brow.pack_start(self.btn_gs_stop, False, False, 0)
+            lbl_esc = Gtk.Label(label="(or hold Esc)")
+            lbl_esc.get_style_context().add_class("mono")
+            brow.pack_start(lbl_esc, False, False, 0)
             self.lbl_gs_badge = Gtk.Label(label="0 Errors")
             self.lbl_gs_badge.get_style_context().add_class("badge-ok")
             brow.pack_end(self.lbl_gs_badge, False, False, 0)
@@ -1930,6 +1935,12 @@ def launch_gui():
             GLib.idle_add(_ui)
 
         # --- GPU 3D Stress Callbacks ---
+        def _on_window_key_press(self, _widget, event):
+            if event.keyval == Gdk.KEY_Escape and self.gpu_runner and self.gpu_runner.running:
+                self.gpu_runner.stop("Stopped by user (Esc key)")
+                return True
+            return False
+
         def _on_gpu_stress_start(self, _btn):
             if self.gpu_runner and self.gpu_runner.running:
                 return
