@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=N2-Unleasher
+Comment=CPU, GPU & RAM overclocking, stress testing, and monitor for ODROID S922X boards
+Exec=n2-unleasher
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Settings;HardwareSettings;Monitor;
