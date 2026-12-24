@@ -11,7 +11,7 @@ import time
 import webbrowser
 from datetime import datetime
 
-from n2_unleasher import APP_NAME, CREDITS, VERSION
+from n2_unleasher import APP_NAME, CREDITS, LICENSE, LICENSE_URL, VERSION
 from n2_unleasher import gpu_stress as gs
 from n2_unleasher import hardware as hw
 from n2_unleasher import mlucas_stress as ms
@@ -1210,8 +1210,11 @@ def launch_gui():
             head.set_markup(
                 f"<span size='x-large'><b>{APP_NAME} v{VERSION}</b></span>\n"
                 "Native Debian / Ubuntu / Armbian monitoring, overclocking, and stability-testing suite "
-                "for <b>ODROID S922X / G12B</b> boards."
+                "for <b>ODROID S922X / G12B</b> boards.\n"
+                f"License: <a href=\"{GLib.markup_escape_text(LICENSE_URL)}\">{GLib.markup_escape_text(LICENSE)} License</a> "
+                "(source code &amp; docs; third-party tools and stock BL2 recovery binary retain their own licenses)"
             )
+            head.connect("activate-link", self._on_activate_link)
             box.pack_start(head, False, False, 0)
 
             caps_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)

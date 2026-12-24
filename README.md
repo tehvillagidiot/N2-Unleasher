@@ -1,5 +1,7 @@
 # N2-Unleasher (v1.0.0 — Initial Release)
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Native Debian / Ubuntu / Armbian **GTK3** and **zero-GTK headless CLI** suite for monitoring, stress-testing, and reversibly overclocking **ODROID S922X / G12B** single-board computers (**N2**, **N2+**, **N2L**, and **GO Ultra**).
 
 > Looking for the standalone headless CLI-only repository? See **[N2-Unleasher-CLI](https://github.com/tehvillagidiot/N2-Unleasher-CLI)**.
@@ -151,3 +153,10 @@ Writes **ONLY bytes `512..66047` (sectors `1..128`)** with exact SHA-256 readbac
 | **Device Tree Compiler (`dtc` / `fdtoverlay`)** | David Gibson, Jon Loeliger & contributors | Compiles and dry-run validates CPU and GPU overclock Device Tree overlays | [GitHub: dgibson/dtc](https://github.com/dgibson/dtc) · [kernel.org git](https://git.kernel.org/pub/scm/utils/dtc/dtc.git/) |
 | **glmark2** | Linaro / Alexandros Frantzis & Jesse Barker | Optional external OpenGL ES 2.0 benchmark reference | [GitHub: glmark2/glmark2](https://github.com/glmark2/glmark2) |
 | **Debian & Ubuntu ARM64** | Debian Project & Canonical Ubuntu | Upstream ARM64 binary packages (`mlucas`, `mesa`, `python3-gi`, `device-tree-compiler`, `policykit-1`) | [debian.org](https://www.debian.org/) · [ubuntu.com](https://ubuntu.com/) |
+
+## License
+
+All original source code, scripts, and documentation in this repository are licensed under the **[MIT License](LICENSE)** (`Copyright (c) 2026 tehvillagidiot`).
+
+- **No Warranty / Overclocking Risk:** This software is provided **"AS IS"**, without warranty of any kind. Overclocking CPU, GPU, or DRAM frequencies and modifying BL2 bootloader straps carry inherent risks of instability or data loss and are performed at your own risk.
+- **Third-Party Components & Recovery Binary:** `recovery/bl2.stock.bin` is a stock Hardkernel / Amlogic BL2 recovery image subject to its original vendor/upstream terms. External tools and libraries invoked or linked by this software (including Mlucas, GTK 3 / PyGObject, Mesa / Panfrost, `dtc`, Armbian, and Debian/Ubuntu packages) remain governed by their respective upstream licenses.
