@@ -1252,7 +1252,7 @@ def launch_gui():
                 "Native Debian / Ubuntu / Armbian monitoring, overclocking, and stability-testing suite "
                 "for <b>ODROID S922X / G12B</b> boards.\n"
                 f"License: <a href=\"{GLib.markup_escape_text(LICENSE_URL)}\">{GLib.markup_escape_text(LICENSE)} License</a> "
-                "(source code &amp; docs; third-party tools and stock BL2 recovery binary retain their own licenses)"
+                "(source code &amp; docs; external third-party tools retain their own licenses)"
             )
             head.connect("activate-link", self._on_activate_link)
             box.pack_start(head, False, False, 0)
