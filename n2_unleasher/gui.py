@@ -591,7 +591,8 @@ def launch_gui():
                 f"LITTLE (Cortex-A53): up to <b>{self.board['little_cap_mhz']} MHz</b>  |  "
                 f"Max rail voltage: <b>{self.board['max_mv']} mV</b>\n"
                 "Turbo-mode OPPs stay disabled at boot (boost=0). To keep idle downclocking while using boost clocks, "
-                "use the <b>schedutil</b> governor with Min Freq set to <b>1000 MHz</b>."
+                "use the <b>ondemand</b> governor with Min Freq set to <b>1000 MHz</b> "
+                "(mainline Linux <b>schedutil</b> caps at the non-boost boot frequency)."
             )
             banner.pack_start(lb, False, False, 0)
             box.pack_start(banner, False, False, 0)
@@ -641,7 +642,7 @@ def launch_gui():
             prow.pack_start(Gtk.Label(label="Presets:"), False, False, 0)
             b_safe = Gtk.Button(label="Safe Stock (Boost OFF)")
             b_safe.connect("clicked", lambda *_: self._apply_cpu_preset("stock"))
-            b_dyn = Gtk.Button(label="Dynamic Boost (schedutil)")
+            b_dyn = Gtk.Button(label="Dynamic Boost (ondemand)")
             b_dyn.connect("clicked", lambda *_: self._apply_cpu_preset("dynamic_oc"))
             b_nb = Gtk.Button(label="Max Non-Boost (perf)")
             b_nb.connect("clicked", lambda *_: self._apply_cpu_preset("nonboost_perf"))
@@ -1621,7 +1622,7 @@ def launch_gui():
                     pol_map[pol["policy"]] = {"gov": gov, "min_khz": avail[0], "max_khz": avail[-1]}
                     want_boost = 0
                 elif preset == "dynamic_oc":
-                    gov = "schedutil" if "schedutil" in pol["available_governors"] else pol["gov"]
+                    gov = "ondemand" if "ondemand" in pol["available_governors"] else pol["gov"]
                     all_khz = sorted({k for k in (avail + pol["boost_khz"]) if k <= cap_khz})
                     hi = all_khz[-1] if all_khz else avail[-1]
                     pol_map[pol["policy"]] = {"gov": gov, "min_khz": avail[0], "max_khz": hi}

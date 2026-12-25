@@ -1,4 +1,4 @@
-# N2-Unleasher (v1.0.4)
+# N2-Unleasher (v1.0.5)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -12,7 +12,7 @@ Native Debian / Ubuntu / Armbian **GTK3** and **zero-GTK headless CLI** suite fo
   - Prompts for administrator authentication **once at startup** via a persistent `n2-unleasher-helper --daemon` IPC session (also used for Mlucas `nice -10` priority with zero extra prompts).
   - Automatically reads live **DRAM PLL**, **`DMC_DRAM_*` hardware timings**, and **BL2 straps** immediately after authentication and displays the live RAM clock in the header.
 - **Live Monitor** (**500 / 1000 / 1500 / 2000 ms** refresh): per-core clock, bar, load %, Min/Peak, governor, Mali-G52 GPU, CPU/DDR temps, `VDDCPU_A`/`VDDCPU_B`, live RAM clock, Boost badge, and Always on top.
-- **CPU Overclock** (DT `turbo-mode` overlay + safe `userspace`-parked boost transition): dynamic downclocking with **`schedutil`** (`1000 MHz .. cap`), locked `performance` presets, 15-second auto-revert confirmation, and a direct **Open CPU Stress Test (Mlucas)** button.
+- **CPU Overclock** (DT `turbo-mode` overlay + safe `userspace`-parked boost transition): dynamic downclocking with **`ondemand`** (`1000 MHz .. cap`; mainline Linux `schedutil` caps at the non-boost boot frequency), locked `performance` presets, 15-second auto-revert confirmation, and a direct **Open CPU Stress Test (Mlucas)** button.
 - **GPU Overclock** (Mali-G52 up to **1000 MHz** via `gp0_pll` DT overlay): `840–1000 MHz` steps with 15-second auto-revert confirmation and a direct **Open 3D GPU Stress Test** button.
 - **Integrated Stress Tests** (GUI **Stress Tests** tab + CLI subcommands):
   - **CPU / RAM — Mlucas (Prime95 ARM64):** Residue-verified FFT torture test (`Small`, `Large`, `Blend`, `Custom 40K–1024K`, excluding `32K`), pinned `-cpu`, priority control, `85 °C` cutoff, live `Res64`/`MaxErr`.
@@ -56,8 +56,8 @@ Native Debian / Ubuntu / Armbian **GTK3** and **zero-GTK headless CLI** suite fo
 Download the package from the [latest release](https://github.com/tehvillagidiot/N2-Unleasher/releases/latest) and install it with `apt`, which pulls in all required dependencies automatically:
 
 ```bash
-wget https://github.com/tehvillagidiot/N2-Unleasher/releases/download/v1.0.4/n2-unleasher_1.0.4_all.deb
-sudo apt install ./n2-unleasher_1.0.4_all.deb
+wget https://github.com/tehvillagidiot/N2-Unleasher/releases/download/v1.0.5/n2-unleasher_1.0.5_all.deb
+sudo apt install ./n2-unleasher_1.0.5_all.deb
 ```
 
 - Installs `n2-unleasher` (GUI), `n2-unleasher-cli`, and `n2-unleasher-helper` to `/usr/bin`, the app menu entry, and the Windows recovery kit to `/usr/share/n2-unleasher/recovery/`.
@@ -146,7 +146,7 @@ n2-unleasher-cli gpu-stress --preset heavy --duration 60
 n2-unleasher-cli mlucas --profile large --cores all --duration 120
 
 # Scriptable overclocking & management (root required)
-sudo n2-unleasher-cli cpu --policy policy2 --min 1000 --max 2160 --gov schedutil
+sudo n2-unleasher-cli cpu --policy policy2 --min 1000 --max 2160 --gov ondemand
 sudo n2-unleasher-cli gpu --max 912 --gov simple_ondemand
 sudo n2-unleasher-cli overlay cpu install
 sudo n2-unleasher-cli overlay gpu install
