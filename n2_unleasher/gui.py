@@ -124,7 +124,10 @@ class _HelperDaemonClient:
 
 def find_helper():
     here = os.path.dirname(os.path.realpath(__file__))
+    # Prefer the helper installed alongside the running launcher (e.g. /usr/bin from the .deb)
+    launcher_dir = os.path.dirname(os.path.realpath(sys.argv[0])) if sys.argv and sys.argv[0] else ""
     candidates = [
+        os.path.join(launcher_dir, "n2-unleasher-helper") if launcher_dir else "",
         os.path.expanduser("~/.local/bin/n2-unleasher-helper"),
         "/usr/local/bin/n2-unleasher-helper",
         shutil.which("n2-unleasher-helper") or "",

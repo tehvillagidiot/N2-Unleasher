@@ -44,13 +44,43 @@ Native Debian / Ubuntu / Armbian **GTK3** and **zero-GTK headless CLI** suite fo
 | **Python 3** | `python3` (3.9+) | GUI, CLI, helper daemon, GPU & Mlucas runners |
 | **GTK 3 & PyGObject** | `python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-gdkpixbuf-2.0` | Desktop GUI & live 3D preview (`--headless` skips these) |
 | **Device Tree Compiler** | `device-tree-compiler` (`dtc`, `fdtoverlay`) | Compiling & validating CPU/GPU DT overlays |
-| **PolicyKit** | `policykit-1` (`pkexec`) | Single startup admin prompt for GUI |
+| **PolicyKit** | `pkexec` (older releases: `policykit-1`) | Single startup admin prompt for GUI |
 | **Mesa GBM / EGL / GLES2** | `libgbm1`, `libegl1`, `libgles2` | Headless & GUI 3D Mali-G52 stress test (`Panfrost`) |
 | **Mlucas** *(optional)* | `mlucas` (or `~/.local/bin/mlucas`) | Integrated Prime95 ARM64 FFT torture test |
 | **System Utilities** | `systemd`, `util-linux` (`lsblk`, `findmnt`), `coreutils` (`dd`, `sha256sum`) | Persistence service, boot device detection & BL2 verification |
 | **Windows PowerShell** *(external recovery)* | PowerShell 5.1+ (Run as Administrator) | `recovery\restore-bl2-sd.ps1` |
 
-## Install & Build Instructions (Debian / Ubuntu / Armbian)
+## Quick Install (.deb package, recommended)
+
+Download the package from the [latest release](https://github.com/tehvillagidiot/N2-Unleasher/releases/latest) and install it with `apt`, which pulls in all required dependencies automatically:
+
+```bash
+wget https://github.com/tehvillagidiot/N2-Unleasher/releases/download/v1.0.3/n2-unleasher_1.0.3_all.deb
+sudo apt install ./n2-unleasher_1.0.3_all.deb
+```
+
+- Installs `n2-unleasher` (GUI), `n2-unleasher-cli`, and `n2-unleasher-helper` to `/usr/bin`, the app menu entry, and the Windows recovery kit to `/usr/share/n2-unleasher/recovery/`.
+- `mlucas` is a *recommended* package and is installed automatically when available in your distribution's repositories.
+- **Upgrade:** install a newer `.deb` the same way. **Uninstall:** run `sudo n2-unleasher-cli revert` first (to return clocks to stock), then `sudo apt remove n2-unleasher`. Saved state and your stock BL2 backup in `/var/lib/n2-unleasher/` are intentionally kept.
+- `n2-unleasher` and the headless [`n2-unleasher-cli`](https://github.com/tehvillagidiot/N2-Unleasher-CLI) package conflict with each other (they ship the same commands); install only one.
+
+> **Upgrading from an `install.sh` user install?** `~/.local/bin` takes precedence over `/usr/bin`, so remove the old copy first:
+> ```bash
+> rm -f ~/.local/bin/n2-unleasher ~/.local/bin/n2-unleasher-cli ~/.local/bin/n2-unleasher-helper
+> rm -f ~/.local/share/applications/n2-unleasher.desktop ~/Desktop/N2-Unleasher.desktop
+> rm -rf ~/.local/share/n2-unleasher
+> ```
+
+### Build the .deb from Source
+Only `dpkg-deb` (part of `dpkg`) is needed; no root required:
+```bash
+git clone https://github.com/tehvillagidiot/N2-Unleasher.git
+cd N2-Unleasher
+./packaging/build-deb.sh          # -> dist/n2-unleasher_<version>_all.deb
+sudo apt install ./dist/n2-unleasher_*_all.deb
+```
+
+## Manual Install & Build Instructions (Debian / Ubuntu / Armbian)
 
 ### 1. Clone the Repository
 ```bash
@@ -62,8 +92,9 @@ cd N2-Unleasher
 Desktop (GUI + CLI + 3D GPU test):
 ```bash
 sudo apt update
-sudo apt install python3 python3-gi gir1.2-gtk-3.0 gir1.2-gdkpixbuf-2.0 device-tree-compiler policykit-1 libgbm1 libegl1 libgles2
+sudo apt install python3 python3-gi gir1.2-gtk-3.0 gir1.2-gdkpixbuf-2.0 device-tree-compiler pkexec libgbm1 libegl1 libgles2
 ```
+*(On older Debian/Ubuntu releases without a `pkexec` package, use `policykit-1` instead.)*
 Headless / CLI-only (no GTK3/X11 needed):
 ```bash
 sudo apt update
