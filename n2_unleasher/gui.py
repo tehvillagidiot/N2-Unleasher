@@ -762,6 +762,9 @@ def launch_gui():
                 "<b>EXPERIMENTAL WARNING — BL2 DDR4 Overclocking &amp; Timing Straps:</b>\n"
                 "• Patches <b>ddr_set_t</b> inside BL2 (sectors 1..128 on boot SD/eMMC; MBR sector 0 &amp; SPI flash are untouched).\n"
                 f"• {self.board.get('ram_type', 'DDR4')} voltage is fixed at {self.board.get('ram_voltage_v', '1.2 V')}.\n"
+                "• <b>BL2 + FIP Pairing Warning:</b> BL2 (sectors 1..128) must match the U-Boot/FIP in sectors 129+ on your SD card. "
+                "Always back up <b>your own board's stock 64 KB BL2</b> and copy it off this SD card (USB drive / PC) "
+                "before overclocking — especially on ODROID-N2+ or non-Armbian images.\n"
                 "• Unstable RAM can fail boot or silently corrupt data — click <b>Open RAM Stress Test (Mlucas Large FFTs)</b> below.\n"
                 "• External recovery on Windows: <b>recovery\\restore-bl2-sd.ps1</b>."
             )
@@ -806,6 +809,34 @@ def launch_gui():
             self.lbl_dram_status.get_style_context().add_class("mono")
             box.pack_start(self.lbl_dram_status, False, False, 0)
 
+            # BL2 Backup & Unlock Gate (required before enabling RAM OC flashing)
+            self.dram_lock_box = None
+            self.lbl_dram_lock = None
+            self._ram_oc_disabled = ram_oc_disabled
+            self._dram_oc_unlocked = False
+            if not ram_oc_disabled:
+                lock_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+                lock_box.get_style_context().add_class("warn-box")
+                self.dram_lock_box = lock_box
+                self.lbl_dram_lock = Gtk.Label(xalign=0, wrap=True, selectable=True)
+                self.lbl_dram_lock.set_markup(
+                    "<b>Step 1 — Back Up Your Stock BL2 to Unlock RAM Overclocking (LOCKED)</b>\n"
+                    "Save a verified 64 KB copy of this board's stock BL2 to a safe location "
+                    "(then copy it <b>off the SD card</b> to a USB drive, PC, or network share so "
+                    "<b>restore-bl2-sd.ps1</b> can restore it if the board fails to boot)."
+                )
+                lock_box.pack_start(self.lbl_dram_lock, False, False, 0)
+                lock_btns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                b_bak = Gtk.Button(label="Save Stock BL2 Backup & Unlock RAM OC...")
+                b_bak.get_style_context().add_class("suggested-action")
+                b_bak.connect("clicked", self._on_backup_dram_bl2)
+                b_unl = Gtk.Button(label="I Already Backed Up Externally (Unlock)")
+                b_unl.connect("clicked", self._on_unlock_dram_external)
+                lock_btns.pack_start(b_bak, False, False, 0)
+                lock_btns.pack_start(b_unl, False, False, 0)
+                lock_box.pack_start(lock_btns, False, False, 0)
+                box.pack_start(lock_box, False, False, 0)
+
             # Frequency frame
             fframe = Gtk.Frame(label=" DRAM Frequency (BL2 dram_freq, cap DDR4-3000) ")
             fbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
@@ -823,15 +854,15 @@ def launch_gui():
             fbox.pack_start(frow, False, False, 0)
 
             brow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            b_flash = Gtk.Button(label="Flash BL2 DRAM Frequency (reboot required)")
-            b_flash.get_style_context().add_class("destructive-action")
-            b_flash.set_sensitive(not ram_oc_disabled)
-            b_flash.connect("clicked", self._on_flash_dram)
-            b_restore = Gtk.Button(label="Restore Stock BL2")
-            b_restore.set_sensitive(not ram_oc_disabled)
-            b_restore.connect("clicked", self._on_restore_dram)
-            brow.pack_start(b_flash, False, False, 0)
-            brow.pack_start(b_restore, False, False, 0)
+            self.btn_dram_flash = Gtk.Button(label="Flash BL2 DRAM Frequency (reboot required)")
+            self.btn_dram_flash.get_style_context().add_class("destructive-action")
+            self.btn_dram_flash.set_sensitive(False)
+            self.btn_dram_flash.connect("clicked", self._on_flash_dram)
+            self.btn_dram_restore = Gtk.Button(label="Restore Stock BL2")
+            self.btn_dram_restore.set_sensitive(not ram_oc_disabled)
+            self.btn_dram_restore.connect("clicked", self._on_restore_dram)
+            brow.pack_start(self.btn_dram_flash, False, False, 0)
+            brow.pack_start(self.btn_dram_restore, False, False, 0)
             fbox.pack_start(brow, False, False, 0)
             box.pack_start(fframe, False, False, 0)
 
@@ -866,15 +897,15 @@ def launch_gui():
             tgrid.attach(self.combo_rfc_type, 1, 2, 1, 1)
 
             tbtn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            b_flash_tim = Gtk.Button(label="Flash BL2 Timing Straps (reboot required)")
-            b_flash_tim.get_style_context().add_class("destructive-action")
-            b_flash_tim.set_sensitive(not ram_oc_disabled)
-            b_flash_tim.connect("clicked", self._on_flash_dram_timings)
-            b_rev_tim = Gtk.Button(label="Revert Timing Straps to Stock")
-            b_rev_tim.set_sensitive(not ram_oc_disabled)
-            b_rev_tim.connect("clicked", self._on_revert_dram_timings)
-            tbtn_row.pack_start(b_flash_tim, True, True, 0)
-            tbtn_row.pack_start(b_rev_tim, False, False, 0)
+            self.btn_dram_flash_tim = Gtk.Button(label="Flash BL2 Timing Straps (reboot required)")
+            self.btn_dram_flash_tim.get_style_context().add_class("destructive-action")
+            self.btn_dram_flash_tim.set_sensitive(False)
+            self.btn_dram_flash_tim.connect("clicked", self._on_flash_dram_timings)
+            self.btn_dram_rev_tim = Gtk.Button(label="Revert Timing Straps to Stock")
+            self.btn_dram_rev_tim.set_sensitive(not ram_oc_disabled)
+            self.btn_dram_rev_tim.connect("clicked", self._on_revert_dram_timings)
+            tbtn_row.pack_start(self.btn_dram_flash_tim, True, True, 0)
+            tbtn_row.pack_start(self.btn_dram_rev_tim, False, False, 0)
             tgrid.attach(tbtn_row, 0, 3, 2, 1)
 
             box.pack_start(tframe, False, False, 0)
@@ -1739,9 +1770,105 @@ def launch_gui():
                 f"BL2 Clock     : {bl2_clk}\n"
                 f"BL2 Straps    : {bl2_straps}\n"
                 f"BL2 Electric  : {bl2_elec}\n"
-                f"Stock Backup  : {res.get('bl2_backup') or 'Not saved yet (created on first patch)'}"
+                f"Stock Backup  : {res.get('bl2_backup') or 'Not saved yet (created on backup / first patch)'}"
             )
+            self._update_dram_oc_lock_ui(res.get("bl2_backup_confirmed"))
             self._log(f"DRAM PLL: {pll_txt} | DMC: {tim_txt}")
+
+        def _update_dram_oc_lock_ui(self, unlock_info):
+            if getattr(self, "_ram_oc_disabled", False):
+                return
+            unlocked = bool(unlock_info)
+            self._dram_oc_unlocked = unlocked
+            if hasattr(self, "btn_dram_flash"):
+                self.btn_dram_flash.set_sensitive(unlocked)
+            if hasattr(self, "btn_dram_flash_tim"):
+                self.btn_dram_flash_tim.set_sensitive(unlocked)
+            if self.dram_lock_box is None or self.lbl_dram_lock is None:
+                return
+            ctx = self.dram_lock_box.get_style_context()
+            ctx.remove_class("warn-box")
+            ctx.remove_class("info-box")
+            if unlocked:
+                ctx.add_class("info-box")
+                exp_path = unlock_info.get("exported_path")
+                sha = (unlock_info.get("sha256") or "")[:16]
+                if exp_path:
+                    detail = f"Saved backup: <b>{GLib.markup_escape_text(exp_path)}</b>" + (
+                        f" (SHA-256 <code>{sha}...</code>)" if sha else ""
+                    )
+                else:
+                    detail = "Confirmed external off-device BL2 backup."
+                self.lbl_dram_lock.set_markup(
+                    "<b>RAM Overclocking UNLOCKED</b>\n"
+                    f"{detail}\n"
+                    "Keep a copy of your stock BL2 <b>off this SD card</b> so "
+                    "<b>restore-bl2-sd.ps1</b> can restore it if needed."
+                )
+            else:
+                ctx.add_class("warn-box")
+                self.lbl_dram_lock.set_markup(
+                    "<b>Step 1 — Back Up Your Stock BL2 to Unlock RAM Overclocking (LOCKED)</b>\n"
+                    "Save a verified 64 KB copy of this board's stock BL2 to a safe location "
+                    "(then copy it <b>off the SD card</b> to a USB drive, PC, or network share so "
+                    "<b>restore-bl2-sd.ps1</b> can restore it if the board fails to boot)."
+                )
+
+        def _on_backup_dram_bl2(self, _btn):
+            dlg = Gtk.FileChooserDialog(
+                title="Save Stock BL2 Backup (64 KB)",
+                parent=self,
+                action=Gtk.FileChooserAction.SAVE,
+            )
+            dlg.add_buttons(
+                Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                Gtk.STOCK_SAVE, Gtk.ResponseType.OK,
+            )
+            dlg.set_do_overwrite_confirmation(True)
+            dlg.set_current_folder(os.path.expanduser("~"))
+            dlg.set_current_name(f"bl2-{self.board.get('id', 'odroid')}-stock.bin")
+            resp = dlg.run()
+            dest = dlg.get_filename()
+            dlg.destroy()
+            if resp != Gtk.ResponseType.OK or not dest:
+                return
+            res = self._run_helper_action(
+                ["dram-backup", dest, "--uid", str(os.getuid()), "--gid", str(os.getgid())],
+                "Backup Stock BL2",
+            )
+            if res.get("ok"):
+                self._update_dram_oc_lock_ui(res.get("unlock_info") or {"exported_path": res.get("path"), "sha256": res.get("sha256")})
+                info_dlg = Gtk.MessageDialog(
+                    transient_for=self,
+                    flags=0,
+                    message_type=Gtk.MessageType.INFO,
+                    buttons=Gtk.ButtonsType.OK,
+                    text="Stock BL2 Backup Saved — RAM OC Unlocked",
+                )
+                info_dlg.format_secondary_text(
+                    f"Saved verified 64 KB BL2 backup to:\n{res.get('path')}\n"
+                    f"SHA-256: {res.get('sha256')}\n\n"
+                    "IMPORTANT: Copy this file OFF the SD card (to a USB drive, PC, or network "
+                    "share) so you can pass it to recovery\\restore-bl2-sd.ps1 on Windows if a "
+                    "DRAM change prevents boot."
+                )
+                info_dlg.run()
+                info_dlg.destroy()
+                self._on_read_dram_status(None)
+
+        def _on_unlock_dram_external(self, _btn):
+            if not self._ask_yes_no(
+                "Confirm External BL2 Backup",
+                "Only unlock without saving a backup here if you already have a verified 64 KB "
+                "stock BL2 backup for <b>this exact board and U-Boot/FIP image</b> stored safely "
+                "off this SD card (for example, created with <b>restore-bl2-sd.ps1 -BackupOnly</b>).\n\n"
+                "Unlock RAM overclocking now?",
+            ):
+                return
+            res = self._run_helper_action(["dram-unlock"], "Unlock RAM OC (external backup)")
+            if res.get("ok"):
+                self._update_dram_oc_lock_ui(res.get("unlock_info") or {"exported_path": None})
+                self._on_read_dram_status(None)
 
         def _confirm_typed_yes(self, title, markup_body, ok_label="Confirm"):
             dlg = Gtk.Dialog(title=title, transient_for=self, flags=0)

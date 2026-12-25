@@ -1,4 +1,4 @@
-# N2-Unleasher (v1.0.3)
+# N2-Unleasher (v1.0.4)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -19,6 +19,7 @@ Native Debian / Ubuntu / Armbian **GTK3** and **zero-GTK headless CLI** suite fo
   - **GPU — 3D Load & Artifact Test (Mali-G52 Panfrost):** Offscreen GBM + EGL + GLES2 3D raymarcher (`light` `512×512`, `heavy` `768×768 + FBM`, `extreme` `1024×1024`) with periodic deterministic SHA-256 frame verification, `glGetError()` monitoring, stall guard, `85 °C` cutoff, and live `256×256` GUI preview.
 - **RAM Overclock & Timing Straps** (DDR4 boards: N2 / N2+; read-only PLL/DMC readout on LPDDR4 boards: N2L / GO Ultra):
   - Live `AM_DDR_PLL_CNTL0` (`0xff638c00`) and `DMC_DRAM_*` timing register readout (`0xff638400`, with automatic TrustZone-mask detection).
+  - **Required Stock BL2 Backup & Unlock Gate:** Before DDR4 frequency or timing strap flashing unlocks, you must export a verified 64 KB backup of your own board's stock BL2 to a safe location (and copy it off the SD card for external recovery — BL2 must match the U-Boot/FIP in sectors `129+`), or explicitly confirm an existing external off-device backup.
   - Frequency ladder up to **1500 MHz (DDR4-3000)** on sectors `1..128` (MBR & SPI flash untouched, SHA-256 readback verified).
   - Safe timing straps only: **>= CL18 timing bins** (`Auto`, `1320`, `1466`, `1600 MHz`) with live JEDEC/CL/ns readout (`19-19-19-43`, `21-21-21-47`, `22-22-22-52`), **`tRFC` `350 ns` (7) or `550 ns` (8 stock)** only (`160 ns`/`260 ns` removed), **2T command rate enforced** (`1T` removed), **Revert Timing Straps to Stock** (restores each board's own saved `bl2.stock.bin` factory timing straps while keeping the current DRAM clock), and a direct **Open RAM Stress Test (Mlucas Large FFTs)** button.
 - **System & Safety Tab:** Opt-in `n2-unleasher.service` reboot persistence and **Full Revert Everything to Stock**.
@@ -55,8 +56,8 @@ Native Debian / Ubuntu / Armbian **GTK3** and **zero-GTK headless CLI** suite fo
 Download the package from the [latest release](https://github.com/tehvillagidiot/N2-Unleasher/releases/latest) and install it with `apt`, which pulls in all required dependencies automatically:
 
 ```bash
-wget https://github.com/tehvillagidiot/N2-Unleasher/releases/download/v1.0.3/n2-unleasher_1.0.3_all.deb
-sudo apt install ./n2-unleasher_1.0.3_all.deb
+wget https://github.com/tehvillagidiot/N2-Unleasher/releases/download/v1.0.4/n2-unleasher_1.0.4_all.deb
+sudo apt install ./n2-unleasher_1.0.4_all.deb
 ```
 
 - Installs `n2-unleasher` (GUI), `n2-unleasher-cli`, and `n2-unleasher-helper` to `/usr/bin`, the app menu entry, and the Windows recovery kit to `/usr/share/n2-unleasher/recovery/`.
@@ -150,6 +151,9 @@ sudo n2-unleasher-cli gpu --max 912 --gov simple_ondemand
 sudo n2-unleasher-cli overlay cpu install
 sudo n2-unleasher-cli overlay gpu install
 sudo n2-unleasher-cli dram status
+sudo n2-unleasher-cli dram backup ~/bl2-stock.bin   # required once before RAM OC (copy off SD card!)
+# or, if you already hold an off-device backup:
+sudo n2-unleasher-cli dram unlock --yes
 sudo n2-unleasher-cli dram set 1344 --yes
 sudo n2-unleasher-cli dram timings --timing-bin 1466 --rfc 8 --yes
 sudo n2-unleasher-cli dram timings-revert --yes
@@ -167,9 +171,11 @@ If a DRAM clock or timing change fails training (black screen on boot):
    ```powershell
    powershell -ExecutionPolicy Bypass -File "recovery\restore-bl2-sd.ps1"
    ```
-3. Pick the microSD card's Disk Number and type `RESTORE`.
+   *(Pass `-Bl2Path "C:\path\to\bl2-stock.bin"` to specify your saved backup directly, or drag-and-drop it at the prompt. Any `bl2*.bin` user backup placed next to the script is auto-detected first; the bundled `bl2.stock.bin` is only a fallback for matching ODROID-N2 Armbian DDR4 images.)*
+3. Pick the microSD card's Disk Number. The script inspects the SD card's existing BL2 first and **refuses to flash across mismatched DRAM types** (for example, refusing to write a DDR4 N2 backup onto an LPDDR4 N2L / GO Ultra card unless `-Force` is explicitly passed).
+4. Review the side-by-side current vs. backup summary and type `RESTORE`.
 
-Writes **ONLY bytes `512..66047` (sectors `1..128`)** with exact SHA-256 readback verification, rolling back **both** BL2 DRAM frequency and all BL2 timing straps bit-for-bit while leaving MBR sector 0 and all partitions untouched. Use `-BackupOnly` (recommended for N2+ users before DRAM OC) or `-VerifyOnly` for dry-run checks. *(DT overlays and `n2-unleasher.service` live inside the `ext4` root filesystem; remove those via `sudo n2-unleasher-cli revert` or from Linux/WSL2 if ever needed.)*
+Writes **ONLY bytes `512..66047` (sectors `1..128`)** with exact SHA-256 readback verification, rolling back **both** BL2 DRAM frequency and all BL2 timing straps bit-for-bit while leaving MBR sector 0 and all partitions untouched. Use `-BackupOnly` (recommended before DRAM OC on any board/U-Boot build so BL2 matches sectors `129+` FIP) or `-VerifyOnly` for dry-run checks. *(DT overlays and `n2-unleasher.service` live inside the `ext4` root filesystem; remove those via `sudo n2-unleasher-cli revert` or from Linux/WSL2 if ever needed.)*
 
 ## About & Credits
 
